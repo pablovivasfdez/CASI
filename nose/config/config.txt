@@ -1,0 +1,11 @@
+WIDTH=20
+HEIGHT=15
+ENTRY=0,0
+EXIT=19,14
+OUTPUT_FILE=output/maze.txt
+PERFECT=False
+SEED=42
+ALGORITHM_GEN=hunt_and_kill
+ALGORITHM_SOLV=a_star
+THEME=midnight
+RENDERER=terminal

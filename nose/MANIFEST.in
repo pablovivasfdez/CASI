@@ -1,0 +1,243 @@
+# Metadata y configuracion
+include LICENSE.md
+include README.md
+include pyproject.toml
+
+# Configuración del proyecto (sdist)
+include config/config.txt
+
+# Código fuente y archivos de datos del paquete
+recursive-include mazegen *.py
+recursive-include mazegen py.typed
+recursive-include mazegen *.txt
+
+# Tests
+recursive-include tests *.py
+
+
+EJEMPLO:
+    include README.md
+    include LICENSE
+    include pyproject.toml
+
+    recursive-include src/my_project *.json
+    recursive-include src/my_project *.yaml
+    recursive-include src/my_project *.toml
+
+    recursive-include docs *.md
+
+    recursive-exclude tests *
+
+Veamos qué significa cada instrucción:
+Instrucción	Función
+include	Incluye un archivo concreto.
+exclude	Excluye un archivo concreto.
+recursive-include	Incluye archivos que coincidan con un patrón dentro de un directorio y sus subdirectorios.
+recursive-exclude	Excluye archivos que coincidan con un patrón dentro de un directorio y sus subdirectorios.
+graft	Incluye un directorio completo y su contenido.
+prune	Excluye un directorio completo y su contenido.
+
+
+MANIFEST.in no controla directamente el contenido del archivo .whl cuando utilizas setuptools. Su función principal es controlar qué archivos se incluyen en el archivo fuente (.tar.gz, también llamado sdist).
+
+Sin embargo, puedes conseguir que los archivos que declares en MANIFEST.in terminen también dentro del .whl, utilizando la configuración adecuada de setuptools.
+
+Vamos por partes.
+1. Diferencia entre sdist y wheel
+Cuando ejecutas:
+python -m build
+
+
+Se generan normalmente dos archivos:
+dist/
+├── mazegen-1.0.0.tar.gz
+└── mazegen-1.0.0-py3-none-any.whl
+
+
+Archivo	Función
+.tar.gz (sdist)	Distribución del código fuente y archivos necesarios para construir el paquete.
+.whl (wheel)	Distribución instalable de Python.
+
+El MANIFEST.in interviene directamente en el primero.
+
+El .whl se construye a partir de los paquetes Python, los módulos y los archivos de datos que setuptools tiene configurados para incluir.
+
+
+
+2. Qué ocurre exactamente con tu MANIFEST.in
+Actualmente tienes:
+include LICENSE.md
+include README.md
+include pyproject.toml
+include config/config.txt
+recursive-include mazegen *.py py.typed
+recursive-include tests *.py
+
+
+Vamos a analizar cada instrucción:
+    Archivo             .tar.gz     .whl
+    LICENSE.md	        Sí	        Sí, mediante metadata de licencia
+    README.md	        Sí	        Su contenido en metadata
+    pyproject.toml	    Sí	        No
+    config/config.txt	Sí	        No, está fuera del paquete
+    mazegen/*.py	    Sí	        Sí
+    mazegen/py.typed	Sí	        Sí
+    tests/*.py	        Sí	        No, está fuera del paquete
+
+Hay un detalle fundamental: aunque tengas include_package_data = true, setuptools solamente incorpora al wheel, mediante este mecanismo, archivos de datos que estén dentro de los directorios de los paquetes Python.
+
+Esto está documentado oficialmente por setuptools.
+
+
+4. Modificar el pyproject.toml
+En tu caso, añadiría explícitamente include-package-data = true, aunque ya sea el comportamiento predeterminado cuando se configura setuptools mediante pyproject.toml.
+
+También ampliaría package-data:
+[tool.setuptools]
+packages = ["mazegen"]
+package-dir = { "mazegen" = "mazegen" }
+include-package-data = true
+
+[tool.setuptools.package-data]
+mazegen = [
+    "py.typed",
+    "config/*.txt",
+]
+
+
+Con esto tienes dos mecanismos:
+1. include-package-data: permite incorporar archivos del paquete seleccionados mediante MANIFEST.in.
+2. package-data: declara explícitamente los archivos que quieres incorporar al wheel.
+
+
+
+
+6. Construir los dos formatos
+Instala las dependencias de desarrollo si todavía no lo has hecho:
+python -m pip install -e ".[dev]"
+
+
+Elimina los artefactos anteriores para evitar confusiones:
+rm -rf build dist *.egg-info
+
+
+Construye ambas distribuciones:
+python -m build
+
+
+Obtendrás:
+dist/
+├── mazegen-1.0.0.tar.gz
+└── mazegen-1.0.0-py3-none-any.whl
+
+
+7. Comprobar el contenido del wheel
+Esta parte es especialmente importante: no te fíes únicamente de que la compilación termine correctamente.
+
+Puedes inspeccionar el contenido con:
+unzip -l dist/mazegen-1.0.0-py3-none-any.whl
+
+
+Deberías encontrar algo parecido a:
+mazegen/
+├── __init__.py
+├── generator.py
+├── maze.py
+├── py.typed
+└── config/
+    └── config.txt
+
+mazegen-1.0.0.dist-info/
+├── METADATA
+├── WHEEL
+├── licenses/
+│   └── LICENSE.md
+└── RECORD
+
+
+También puedes comprobar el archivo fuente:
+tar -tzf dist/mazegen-1.0.0.tar.gz
+
+
+Y comprobar que el wheel es instalable:
+python -m pip install --force-reinstall dist/mazegen-1.0.0-py3-none-any.whl
+
+
+
+8. Una consideración importante para tu proyecto
+Hay algo que quiero recomendarte de cara a desarrollar mazegen con una estructura profesional.
+
+No confundas los archivos necesarios para desarrollar el proyecto con los necesarios para ejecutar el paquete.
+
+Por ejemplo:
+Archivo	¿Incluir en sdist?	¿Incluir en wheel?
+Código de mazegen	Sí	Sí
+py.typed	Sí	Sí
+Configuración necesaria para ejecutar mazegen	Sí	Sí
+Tests	Sí	No
+README	Sí	Metadata
+LICENSE	Sí	Sí
+pyproject.toml	Sí	No
+Configuración de desarrollo	Sí, si procede	No
+
+No necesitas distribuir los tests a los usuarios que instalen tu wheel.
+
+Documentación oficial que te recomiendo consultar:
+- Controlling files in the distribution (setuptools).
+- Data Files Support (setuptools).
+- Quickstart (setuptools).
+
+
+Una última observación sobre tu pyproject.toml
+
+Tienes una pequeña inconsistencia:
+requires-python = ">=3.14"
+
+
+Pero declaras clasificadores para Python 3.10, 3.11 y 3.12, y MyPy está configurado con:
+python_version = "3.12"
+
+
+Si realmente necesitas Python 3.14, revisaría esos clasificadores y la configuración de MyPy para que reflejen la versión objetivo.
+
+Mi recomendación: conserva MANIFEST.in para controlar el contenido del .tar.gz y utiliza package-data para declarar explícitamente los recursos que deben formar parte del .whl. Es una separación clara y mantenible para mazegen.
+
+
+
+Una vez modificado el fichero, ejecutaría estas comprobaciones desde la raíz del proyecto:
+
+1. Instalar dependencias de desarrollo
+python -m pip install -e ".[dev]"
+
+
+2. Comprobar Flake8
+python -m flake8 mazegen tests
+
+
+Comprueba que está leyendo [tool.flake8] y que respeta las exclusiones.
+
+3. Comprobar MyPy
+python -m mypy mazegen
+
+
+4. Ejecutar los tests
+python -m pytest
+
+
+5. Construir las distribuciones
+rm -rf build dist *.egg-info
+
+python -m build
+
+
+6. Validar los metadatos de distribución
+python -m twine check dist/*
+
+
+Para este último comando necesitarías añadir twine a tus dependencias de desarrollo.
+
+
+
+
+Puedes comprobar qué archivos se incluyen realmente ejecutando:
+    python -m build --sdist

@@ -5,12 +5,11 @@ model types needed to inspect and export the resulting maze.
 """
 
 from .generator import MazeGenerator
-from core.Maze import Cell, Direction, Maze, MazeError
+from core.Maze import Direction, Maze, MazeError
 
 __all__ = [
     "MazeGenerator",
     "Maze",
-    "Cell",
     "Direction",
     "MazeError",
 ]

@@ -54,7 +54,7 @@ KNOWN_KEYS: Final[frozenset[str]] = frozenset(
 )
 DEFAULT_ALGORITHM_SOLV: Final[str] = MazeAlgorithmSolv.A_STAR.value
 DEFAULT_ALGORITHM_GEN: Final[str] = MazeAlgorithmGen.BFS_ALGORITHM.value
-DEFAULT_SEED: Final[int] = 42
+DEFAULT_SEED: Final[int] = None
 
 
 class ConfigError(ValueError):

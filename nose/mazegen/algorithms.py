@@ -1,26 +1,21 @@
 from __future__ import annotations
 import random
 from collections import deque
-from core import CARDINAL_DIRECTIONS, Direction, Maze, MazeError
-
+from core import (
+    CARDINAL_DIRECTIONS,
+    DIRECTION_LETTER as LETTERS,
+    STEP as DELTAS,
+    Direction,
+    Maze,
+    MazeError,
+)
 WallCandidate = tuple[int, int, Direction]
 Neighbor = tuple[Direction, tuple[int, int]]
 SUPPORTED_ALGORITHMS: tuple[str, ...] = ("dfs", "hunt_and_kill")
 Parent = tuple[tuple[int, int], str] | None
 Position = tuple[int, int]
 Edge = frozenset  # frozenset({celda_a, celda_b}): arista sin dirección
-LETTERS: dict[Direction, str] = {
-    Direction.NORTH: "N",
-    Direction.EAST: "E",
-    Direction.SOUTH: "S",
-    Direction.WEST: "W",
-}
-DELTAS = {
-    "N": (0, -1),
-    "E": (1, 0),
-    "S": (0, 1),
-    "W": (-1, 0),
-}
+
 
 
 class BaseAlgorithm:

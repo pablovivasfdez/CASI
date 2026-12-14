@@ -4,7 +4,8 @@ from .Maze import (
     MazeError, MazeDirection,
     MazeCell, Maze,
     CARDINAL_DIRECTIONS, 
-    Direction
+    Direction, STEP,
+    DIRECTION_LETTER
 )
 
 __all__ = [
@@ -13,5 +14,7 @@ __all__ = [
     "MazeCell",
     "Maze",
     "CARDINAL_DIRECTIONS",
-    "Direction"
+    "Direction",
+    "STEP",
+    "DIRECTION_LETTER"
 ]
